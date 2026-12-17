@@ -4,9 +4,9 @@ SQL and Power BI analysis of 96,203 delivered orders from Olist, a Brazilian mar
 
 **Late orders were 6.8% of deliveries but received 33% of all 1-2 star reviews.**
 
-![Power BI dashboard, overview page](images/dashboard_overview.png)
+![Power BI dashboard, overview page](dashboard_overview.png)
 
-![Bad reviews by delay](images/bad_reviews_by_delay.png)
+![Bad reviews by delay](bad_reviews_by_delay.png)
 
 ## Findings
 
@@ -21,17 +21,17 @@ SQL and Power BI analysis of 96,203 delivered orders from Olist, a Brazilian mar
 | Where? | Ten states with a late rate of 10%+ had 23% of orders but 42% of late ones. Rio de Janeiro alone had 23% of late orders |
 | Do late customers come back less? | 1.36% against 1.83% within 180 days, but the gap is not statistically significant (p = 0.08) |
 
-![Late deliveries by month](images/late_by_month.png)
+![Late deliveries by month](late_by_month.png)
 
 ## Dashboard pages
 
 **Where and why orders arrive late**
 
-![Power BI dashboard, where and why page](images/dashboard_where_and_why.png)
+![Power BI dashboard, where and why page](dashboard_where_and_why.png)
 
 **Which sellers and products need attention**
 
-![Power BI dashboard, sellers and products page](images/dashboard_sellers.png)
+![Power BI dashboard, sellers and products page](dashboard_sellers.png)
 
 ## Recommendations
 
@@ -47,11 +47,11 @@ Olist CSVs -> PostgreSQL raw tables -> star schema -> 9 analysis queries -> Powe
 
 | File | What it does |
 |---|---|
-| `sql/01_schema.sql` | Raw tables with keys and checks |
-| `sql/02_load.sql` | Loads the CSVs |
-| `sql/03_star_schema.sql` | Cleans the data and builds 2 fact and 4 dimension tables |
-| `sql/04_analysis.sql` | CTEs, LAG, RANK, NTILE, moving average, what-if |
-| `sql/05_export.sql` | Exports the star schema for Power BI |
+| `01_schema.sql` | Raw tables with keys and checks |
+| `02_load.sql` | Loads the CSVs |
+| `03_star_schema.sql` | Cleans the data and builds 2 fact and 4 dimension tables |
+| `04_analysis.sql` | CTEs, LAG, RANK, NTILE, moving average, what-if |
+| `05_export.sql` | Exports the star schema for Power BI |
 | `LateDeliveries.pbix` | Power BI dashboard: model, measures and 3 report pages |
 | `measures.dax` | All DAX measures in one place |
 
@@ -82,9 +82,9 @@ git clone https://github.com/olist/work-at-olist-data
 # copy the files from work-at-olist-data/datasets into a folder named data/ in this project
 mkdir -p powerbi/data
 createdb -U postgres olist
-psql -U postgres -d olist -f sql/01_schema.sql -f sql/02_load.sql -f sql/03_star_schema.sql
-psql -U postgres -d olist -f sql/04_analysis.sql
-psql -U postgres -d olist -f sql/05_export.sql
+psql -U postgres -d olist -f 01_schema.sql -f 02_load.sql -f 03_star_schema.sql
+psql -U postgres -d olist -f 04_analysis.sql
+psql -U postgres -d olist -f 05_export.sql
 ```
 
 Then open `LateDeliveries.pbix`, set the `DataFolder` parameter to your `powerbi/data` folder and refresh.
