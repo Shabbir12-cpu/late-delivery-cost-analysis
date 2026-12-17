@@ -1,0 +1,79 @@
+-- Delivered orders
+Orders =
+COUNTROWS ( fact_orders )
+
+-- Orders delivered after the promised date
+Late Orders =
+SUM ( fact_orders[is_late] )
+
+-- Share of orders delivered late
+Late % =
+DIVIDE ( [Late Orders], [Orders] )
+
+-- Days from purchase to delivery
+Avg Delivery Days =
+AVERAGE ( fact_orders[delivery_days] )
+
+-- Average review, 1 to 5
+Avg Review Score =
+AVERAGE ( fact_orders[review_score] )
+
+Score On Time =
+CALCULATE ( [Avg Review Score], fact_orders[is_late] = 0 )
+
+Score Late =
+CALCULATE ( [Avg Review Score], fact_orders[is_late] = 1 )
+
+-- Share of reviews with 1 or 2 stars
+Bad Review % =
+DIVIDE ( SUM ( fact_orders[is_bad_review] ), COUNT ( fact_orders[review_score] ) )
+
+-- Bad reviews on late orders beyond what the on-time rate would predict
+Excess Bad Reviews =
+VAR LateReviewed =
+    CALCULATE ( COUNT ( fact_orders[review_score] ), fact_orders[is_late] = 1 )
+VAR LateBad =
+    CALCULATE ( SUM ( fact_orders[is_bad_review] ), fact_orders[is_late] = 1 )
+VAR OnTimeRate =
+    CALCULATE ( [Bad Review %], fact_orders[is_late] = 0 )
+RETURN
+    LateBad - LateReviewed * OnTimeRate
+
+Late % Prev Month =
+CALCULATE ( [Late %], DATEADD ( dim_date[date_key], -1, MONTH ) )
+
+-- Change on the previous month in percentage points
+Late % Change (pts) =
+VAR Prev = [Late % Prev Month]
+RETURN
+    IF ( NOT ISBLANK ( Prev ), ( [Late %] - Prev ) * 100 )
+
+Share of Late Orders =
+DIVIDE ( [Late Orders], CALCULATE ( [Late Orders], ALLSELECTED ( fact_orders ), ALLSELECTED ( dim_state ) ) )
+
+-- Use with seller and product fields
+Seller Orders =
+DISTINCTCOUNT ( fact_order_items[order_id] )
+
+Seller Late Orders =
+CALCULATE ( DISTINCTCOUNT ( fact_order_items[order_id] ), fact_order_items[is_late] = 1 )
+
+Seller Late % =
+DIVIDE ( [Seller Late Orders], [Seller Orders] )
+
+Extra Days Selected =
+SELECTEDVALUE ( 'Extra Days'[Extra Days], 0 )
+
+-- Late orders if the worst states had been promised N more days
+What-if Late Orders =
+VAR Extra = [Extra Days Selected]
+VAR OtherStates =
+    CALCULATE ( COUNTROWS ( fact_orders ), fact_orders[days_vs_promise] > 0, KEEPFILTERS ( dim_state[high_late_state] = 0 ) )
+VAR WorstStates =
+    CALCULATE ( COUNTROWS ( fact_orders ), fact_orders[days_vs_promise] > Extra, KEEPFILTERS ( dim_state[high_late_state] = 1 ) )
+RETURN
+    OtherStates + WorstStates
+
+What-if Late % =
+DIVIDE ( [What-if Late Orders], [Orders] )
+
